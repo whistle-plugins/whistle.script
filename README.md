@@ -205,6 +205,21 @@ exports.handleTunnel = async (clientSocket, connect) => {
 
 ### 3. 高级功能
 
+#### 脚本共享存储 (`storage`)
+脚本中可以使用全局 `storage` 在不同请求和脚本之间共享临时数据：
+
+```javascript
+storage.set('my-script:token', 'example');
+console.log(storage.get('my-script:token')); // example
+storage.remove('my-script:token');
+```
+
+- `storage.get(key)`：获取值；键不存在或已过期时返回 `undefined`。
+- `storage.set(key, value)`：设置值，过期时间为 60 秒；读取不会延长过期时间。
+- `storage.remove(key)`：删除值，返回是否删除成功。
+
+存储位于插件进程的内存中，所有脚本共享，重启后清空。最多保存 256 个键，超出时淘汰最近最少使用的键；建议为键添加脚本名前缀，避免冲突。
+
 #### 请求鉴权 (`auth`)
 在请求进入其他处理阶段前，进行身份验证。
 ```javascript

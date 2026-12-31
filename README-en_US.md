@@ -205,6 +205,21 @@ exports.handleTunnel = async (clientSocket, connect) => {
 
 ### 3. Advanced Features
 
+#### Shared Script Storage (`storage`)
+Scripts can use the global `storage` object to share temporary data across requests and scripts:
+
+```javascript
+storage.set('my-script:token', 'example');
+console.log(storage.get('my-script:token')); // example
+storage.remove('my-script:token');
+```
+
+- `storage.get(key)`: Get a value, or `undefined` if the key is missing or expired.
+- `storage.set(key, value)`: Set a value with a 60-second expiration; reads do not extend it.
+- `storage.remove(key)`: Delete a value and return whether it was removed.
+
+Storage is in the plugin process's memory, shared by all scripts, and cleared on restart. It holds up to 256 keys and evicts the least recently used key when full. Prefix keys with the script name to avoid collisions.
+
 #### Request Authentication (`auth`)
 Perform identity verification before a request enters other processing stages.
 ```javascript

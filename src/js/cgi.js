@@ -8,7 +8,7 @@ function createCgi(url, settings) {
 	settings = $.extend({dataType: 'json'}, settings, url);
 	url = url.url;
 	var queue = [];
-	var jqXhr;
+	var active;
 	
 	function cgiFn(data, callback, options) {
 		var opts = {url: typeof url == 'function' ? url() : url};
@@ -21,20 +21,32 @@ function createCgi(url, settings) {
 		}
 		
 		options = $.extend({}, settings, options, opts);
-		if (jqXhr) {
+		if (active) {
 			var mode = options.mode;
 			if (mode == 'ignore') {
 				return;
 			}
 			if (mode == 'cancel') {
-				jqXhr.abort();
+				var prev = active;
+				prev.canceled = true;
+				active = null;
+				prev.xhr.abort();
 			} else if (mode == 'chain') {
 				queue.push([data, callback, options]);
+				return;
 			}
 		}
 		
+		var current = {canceled: false, xhr: null};
+		active = current;
 		var execCallback = function(data, xhr) {
-			jqXhr = null;
+			if (current.canceled) {
+				callback && callback.call(this, false, xhr);
+				return;
+			}
+			if (active === current) {
+				active = null;
+			}
 			callback && callback.call(this, data, xhr);
 			var args = queue.shift();
 			args && cgiFn.apply(self, args);
@@ -46,7 +58,8 @@ function createCgi(url, settings) {
 			execCallback.call(this, false, xhr)
 		};
 		
-		return (jqXhr = $.ajax(options));
+		current.xhr = $.ajax(options);
+		return current.xhr;
 	}
 	
 	return cgiFn;

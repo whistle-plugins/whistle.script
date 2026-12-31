@@ -22,19 +22,13 @@ var $ = require('jquery');
 var React = require('react');
 var ReactDOM = require('react-dom');
 var CodeMirror = require('codemirror');
-var javascript = require('codemirror/mode/javascript/javascript');
-var themes = ['default', 'neat', 'elegant', 'erlang-dark', 'night', 'monokai', 'cobalt', 'eclipse'
-              , 'rubyblue', 'lesser-dark', 'xq-dark', 'xq-light', 'ambiance'
-              , 'blackboard', 'vibrant-ink', 'solarized dark', 'solarized light', 'twilight', 'midnight'];
+require('codemirror/mode/javascript/javascript');
 var DEFAULT_THEME = 'cobalt';
 var DEFAULT_FONT_SIZE = '16px';
 var JS_COMMENT_RE = /^(\s*)\/\/+\s?/;
 var NO_SPACE_RE = /[^\s]/;
 
 var Editor = React.createClass({
-	getThemes: function() {
-		return themes;
-	},
 	setValue: function(value) {
 		value = this._value = value == null ? '' : value + '';
 		if (!this._editor || this._editor.getValue() == value) {
@@ -43,7 +37,7 @@ var Editor = React.createClass({
 		this._editor.setValue(value);
 	},
 	getValue: function() {
-		return this._editor ? '' : this._editor.getValue();
+		return this._editor ? this._editor.getValue() : (this._value || '');
 	},
 	setTheme: function(theme) {
 		theme = this._theme = theme || DEFAULT_THEME;
@@ -54,7 +48,8 @@ var Editor = React.createClass({
 	},
 	setFontSize: function(fontSize) {
 		fontSize = this._fontSize = fontSize || DEFAULT_FONT_SIZE;
-		if (this._editor) {
+		if (this._editor && this._appliedFontSize !== fontSize) {
+			this._appliedFontSize = fontSize;
 			ReactDOM.findDOMNode(this.refs.editor).style.fontSize = fontSize;
 		}
 	},
@@ -74,14 +69,15 @@ var Editor = React.createClass({
 		var timeout;
 		var self = this;
 		var elem = ReactDOM.findDOMNode(self.refs.editor);
-		var editor = self._editor = CodeMirror(elem);
+		var editor = self._editor = CodeMirror(elem, { mode: 'javascript' });
 		editor.on('change', function(e) {
 			if (typeof self.props.onChange == 'function' && editor.getValue() !== (self.props.value || '')) {
 				self.props.onChange.call(self, e);
 			}
 		});
 		self._init();
-		var codeMirrorElem = $(elem).find('.CodeMirror').addClass('fill');
+		$(elem).find('.CodeMirror').addClass('fill');
+		self._resize = resize;
 		resize();
 		$(window).on('resize', function() {
 			timeout && clearTimeout(timeout);
@@ -92,8 +88,13 @@ var Editor = React.createClass({
 			var height = elem.offsetHeight || 0;
 			if (height < 10) {
 				timeout && clearTimeout(timeout);
-				timeout = setTimeout(resize, 300);
-			} else {
+				if (!self.props.hide) {
+					timeout = setTimeout(resize, 300);
+				}
+				return;
+			}
+			if (self._height !== height) {
+				self._height = height;
 				editor.setSize(null, height);
 			}
 		}
@@ -107,7 +108,6 @@ var Editor = React.createClass({
 				return;
 			}
 			var isShiftKey = e.shiftKey;
-			var isEmpty;
 			var ranges = [];
 			list.forEach(function(range) {
 				var anchor = range.anchor;
@@ -131,7 +131,7 @@ var Editor = React.createClass({
 					lines.push(line);
 				}
 
-				if (isEmpty = !hasComment && !hasRule) {
+				if (!hasComment && !hasRule) {
 					return;
 				}
 				var lastIndex, firstLine, lastLine;
@@ -176,7 +176,7 @@ var Editor = React.createClass({
 					ranges.push({anchor: anchor, head: head});
 				}
 			});
-			if (!isEmpty) {
+			if (ranges.length) {
 				editor.setSelections(ranges);
 			}
 		});
@@ -185,12 +185,14 @@ var Editor = React.createClass({
 		this.setValue(this.props.value);
 		this.setTheme(this.props.theme);
 		this.setFontSize(this.props.fontSize);
-		this.setTheme(this.props.theme);
 		this.showLineNumber(this.props.lineNumbers || false);
 		this.setReadOnly(this.props.readOnly || false);
 	},
-	componentDidUpdate: function() {
+	componentDidUpdate: function(prevProps) {
 		this._init();
+		if (this._resize && prevProps && prevProps.hide !== this.props.hide) {
+			this._resize();
+		}
 	},
 	render: function() {
 		return (

@@ -17,7 +17,7 @@ module.exports = ({ debugMode }) => {
     const originalFn = console[level];
     console[level] = (...args) => {
       logger.log(args, level);
-      if (debugMode) {
+      if (debugMode && originalFn) {
         originalFn.apply(console, args);
       }
     };

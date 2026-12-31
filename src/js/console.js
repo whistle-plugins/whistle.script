@@ -5,7 +5,6 @@ var util = require('./util');
 var FilterInput = require('./filter-input');
 var dataCenter = require('./data-center');
 
-var LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'];
 var MAX_COUNT = 360;
 
 module.exports = React.createClass({
@@ -22,24 +21,22 @@ module.exports = React.createClass({
     list = self.state.list.concat(list);
     var overCount = list.length - MAX_COUNT;
     if (overCount > 0) {
-      if (!atBottom) {
-        return;
-      }
       list = list.slice(overCount);
     }
     if (self.props.hide) {
-      self.state.list = list;
-      var onUpdate = this.props.onUpdate;
+      self.setState({ list: list });
+      var onUpdate = self.props.onUpdate;
       if (typeof onUpdate === 'function') {
         onUpdate();
       }
-      return;
+      return list;
     }
     self.setState({ list: list }, function() {
       if (atBottom) {
         self.autoRefresh();
       }
     });
+    return list;
   },
   onScroll: function() {
     var con = this.console;
@@ -49,17 +46,32 @@ module.exports = React.createClass({
     var self = this;
     var con = ReactDOM.findDOMNode(this.refs.console);
     this.console = con;
+    this._mounted = true;
     (function loadLogs() {
-      if (self.state.list.length > MAX_COUNT) {
-        return setTimeout(loadLogs, 1000);
+      if (!self._mounted) {
+        return;
+      }
+      if (document.hidden) {
+        self._timer = setTimeout(loadLogs, 1000);
+        return;
       }
       dataCenter.getLogs({ id: self.lastId }, function(list) {
-        self.addLogs(list);
-        var log = self.state.list[self.state.list.length - 1];
+        if (!self._mounted) {
+          return;
+        }
+        var merged = self.addLogs(list);
+        var logs = merged || self.state.list;
+        var log = logs[logs.length - 1];
         self.lastId = log && log.id;
-        setTimeout(loadLogs, 1000);
+        if (self._mounted) {
+          self._timer = setTimeout(loadLogs, 1000);
+        }
       });
     })();
+  },
+  componentWillUnmount: function() {
+    this._mounted = false;
+    clearTimeout(this._timer);
   },
   shouldComponentUpdate: function(nextProps) {
 		var hide = util.getBoolean(this.props.hide);

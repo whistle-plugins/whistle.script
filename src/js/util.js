@@ -6,10 +6,6 @@ function noop() {}
 
 exports.noop = noop;
 
-exports.preventDefault = function preventDefault(e) {
-	e.keyCode == 8 && e.preventDefault();
-};
-
 exports.preventBlur = function preventDefault(e) {
 	e.preventDefault();
 };
@@ -61,23 +57,7 @@ function addDragEvent(selector, callback) {
 	}
 }
 
-function removeDragEvent(selector, callback) {
-	var callbacks = dragCallbacks[selector];
-	if (!callbacks) {
-		return;
-	}
-	if (typeof callback == 'function') {
-		var index = $.inArray(callback, callbacks);
-		if (index != -1) {
-			callbacks.splice(index, 1);
-		}
-		return;
-	}
-	delete dragCallbacks[selector];
-}
-
 exports.addDragEvent = addDragEvent;
-exports.removeDragEvent = removeDragEvent;
 
 var keyIndex = 1;
 

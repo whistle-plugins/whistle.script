@@ -2,7 +2,8 @@ require('./base-css.js');
 require('../css/menu.css');
 require('../css/index.css');
 var $ = window.jQuery = require('jquery'); //for bootstrap
-require('bootstrap/dist/js/bootstrap.js');
+require('bootstrap/js/transition.js');
+require('bootstrap/js/modal.js');
 var React = require('react');
 var ReactDOM = require('react-dom');
 var List = require('./list');
@@ -35,7 +36,6 @@ var setupDataSource = function() {
   window.dataSource = dataSource;
 };
 setupDataSource();
-setInterval(setupDataSource, 3000);
 
 var Index = React.createClass({
   getInitialState: function() {
@@ -59,8 +59,8 @@ var Index = React.createClass({
       };
     });
 
-    if (!hasActive && (item = data.list[0])) {
-      modal.data[item.name].active = true;
+    if (!hasActive && data.list.length) {
+      modal.data[data.list[0].name].active = true;
     }
 
     return {
@@ -85,7 +85,7 @@ var Index = React.createClass({
     }
     var modal = this.state.modal;
     if (modal.exists(name)) {
-      alert('`' + name + '` is already exist.');
+      alert('`' + name + '` already exists.');
       return false;
     }
     return true;
@@ -111,7 +111,6 @@ var Index = React.createClass({
       modal.setActive(name, true);
       self.active(params);
       input.value = '';
-      self.setState({});
     });
   },
   setValue: function(item) {
@@ -159,18 +158,10 @@ var Index = React.createClass({
       input.value = '';
       modal.rename(activeItem.name, name);
       self.active(activeItem);
-      self.setState({});
     });
   },
   isSubmit: function(e) {
     return e.type != 'keydown' || e.keyCode == 13;
-  },
-  convertName: function(name) {
-    if (!name) {
-      return '';
-    }
-
-    return name.trim().replace(/[^\w.\-]+/g, '').substring(0, 64);
   },
   showScriptSettings: function() {
     $(ReactDOM.findDOMNode(this.refs.scriptSettingsDialog)).modal('show');
@@ -205,8 +196,9 @@ var Index = React.createClass({
       if (next) {
         modal.setActive(next.name, true);
         self.active(next);
+      } else {
+        self.setState({});
       }
-      self.setState({});
     });
   },
   onThemeChange: function(e) {
@@ -263,7 +255,9 @@ var Index = React.createClass({
     this.setState(state);
   },
   showHasNewLogs: function() {
-    this.setState({ hasNewLogs: true });
+    if (!this.state.hasNewLogs) {
+      this.setState({ hasNewLogs: true });
+    }
   },
   render: function() {
     var state = this.state;

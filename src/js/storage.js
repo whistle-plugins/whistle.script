@@ -17,6 +17,6 @@ exports.remove = function(key) {
 
 exports.set = function(key, value) {
   try {
-    return window.localStorage.setItem(getKey(key), String(value || ''));
+    return window.localStorage.setItem(getKey(key), value == null ? '' : String(value));
   } catch (e) {}
 };

@@ -11,18 +11,18 @@ var FilterInput = require('./filter-input');
 var List = React.createClass({
 	componentDidMount: function() {
 		var self = this;
-		var visible = !self.props.hide;
 		$(window).keydown(function(e) {
-			if (visible && (e.ctrlKey || e.metaKey) && e.keyCode == 83) {
+			if (self.props.hide) {
+				return;
+			}
+			if ((e.ctrlKey || e.metaKey) && e.keyCode == 83) {
 				var modal = self.props.modal;
-				modal.getChangedList().forEach(trigger);
+				modal.getChangedList().forEach(function(item) {
+					self.onSelect(item);
+				});
 				return false;
 			}
 		});
-		
-		function trigger(item) {
-			self.onDoubleClick(item);
-		}
 		var modal = self.props.modal;
 		$(ReactDOM.findDOMNode(self.refs.list)).focus().on('keydown', function(e) {
 			var item;
@@ -59,16 +59,12 @@ var List = React.createClass({
 			this.setState({activeItem: item});
 		}
 	},
-	onDoubleClick: function(item, okIcon) {
-		item.selected && !item.changed || okIcon ? this.onUnselect(item) : this.onSelect(item);
+	onDoubleClick: function(item) {
+		this.onSelect(item);
 	},
 	onSelect: function(data) {
 		var onSelect = this.props.onSelect;
 		typeof  onSelect == 'function' && onSelect(data);
-	},
-	onUnselect: function(data) {
-		var onUnselect = this.props.onUnselect;
-		typeof onUnselect == 'function' && onUnselect(data);
 	},
 	onChange: function(e) {
 		var item = this.props.modal.getActive();
@@ -86,11 +82,8 @@ var List = React.createClass({
 		}
 	},
 	onFilterChange: function(keyword) {
-		this.props.modal.search(keyword, this.props.name != 'rules');
+		this.props.modal.search(keyword);
 		this.setState({filterText: keyword});
-	},
-	getItemByKey: function(key) {
-		return this.props.modal.getByKey(key);
 	},
 	render: function() {
 		var self = this;
@@ -116,10 +109,8 @@ var List = React.createClass({
 												}} 
 												className={util.getClasses({
 													'w-active': item.active,
-													'w-changed': item.changed,
-													'w-selected': item.selected
-												})} 
-												href="javascript:;">{name}</a>;
+													'w-changed': item.changed
+												})}>{name}</a>;
 								})
 							}
 						</div>

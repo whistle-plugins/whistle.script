@@ -21,7 +21,7 @@ module.exports = {
       },
       {
         test: /\.(png|woff|woff2|eot|ttf|svg)$/,
-        loader: 'url-loader?limit=1000000',
+        loader: 'url-loader?limit=10000',
       }
     ],
   },
